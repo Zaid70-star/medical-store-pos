@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Allow: /pricing
+Disallow: /app/
+Disallow: /app
+Disallow: /dashboard/
+Disallow: /dashboard
+Disallow: /api/
+
+Sitemap: /sitemap.xml

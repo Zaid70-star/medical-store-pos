@@ -1,0 +1,80 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #F8FAFC;
+  --color-ink: #0F172A;
+  --color-primary: #059669;
+  --color-primary-hover: #047857;
+}
+
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    background-color: #F8FAFC;
+    color: #0F172A;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Thermal Printer CSS Isolation (@media print) */
+@media print {
+  @page {
+    margin: 2mm;
+    size: auto;
+  }
+
+  html, body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+  }
+
+  body * {
+    visibility: hidden !important;
+  }
+
+  .thermal-receipt-print-area,
+  .thermal-receipt-print-area * {
+    visibility: visible !important;
+  }
+
+  .thermal-receipt-print-area {
+    position: fixed !important;
+    left: 0 !important;
+    top: 0 !important;
+    margin: 0 !important;
+    padding: 4mm !important;
+    border: none !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    font-family: "JetBrains Mono", monospace !important;
+  }
+
+  .thermal-receipt-print-area.receipt-80mm {
+    width: 78mm !important;
+    max-width: 78mm !important;
+  }
+
+  .thermal-receipt-print-area.receipt-58mm {
+    width: 56mm !important;
+    max-width: 56mm !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

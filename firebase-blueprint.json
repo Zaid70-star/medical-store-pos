@@ -1,0 +1,306 @@
+{
+  "entities": {
+    "Medicine": {
+      "title": "Medicine",
+      "description": "A pharmaceutical inventory item owned by a specific pharmacy tenant.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the pharmacy owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Brand or trade name (e.g., Panadol 500mg)."
+        },
+        "genericName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150,
+          "description": "Active chemical formula (e.g., Paracetamol)."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Tablets", "Syrups", "Injections", "Drops", "Inhalers", "Surgical", "Capsules", "Creams", "Other"],
+          "description": "Dosage form or medical category."
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Unique barcode or store SKU code."
+        },
+        "batchNumber": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Manufacturer batch or lot number."
+        },
+        "expiryDate": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "maxLength": 10,
+          "description": "Expiration date in YYYY-MM-DD format."
+        },
+        "price": {
+          "type": "number",
+          "description": "Retail unit price in Pakistani Rupees (PKR)."
+        },
+        "stock": {
+          "type": "number",
+          "description": "Available units in stock."
+        },
+        "lowStockThreshold": {
+          "type": "number",
+          "description": "Alert threshold for low stock warnings."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "genericName",
+        "category",
+        "sku",
+        "batchNumber",
+        "expiryDate",
+        "price",
+        "stock",
+        "lowStockThreshold",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Sale": {
+      "title": "Sale",
+      "description": "A completed POS invoice transaction belonging to a pharmacy owner.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the pharmacy owner."
+        },
+        "invoiceNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "description": "Human-readable invoice reference."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Customer name or Walk-in Customer."
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional customer phone/WhatsApp number."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Pre-discount subtotal in PKR."
+        },
+        "discountType": {
+          "type": "string",
+          "enum": ["percent", "fixed"],
+          "description": "Discount calculation mode."
+        },
+        "discountValue": {
+          "type": "number",
+          "description": "Raw discount percentage or PKR amount."
+        },
+        "discountAmount": {
+          "type": "number",
+          "description": "Computed discount deducted in PKR."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Net payable total in PKR."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Cash", "Debit/Credit Card", "EasyPaisa / JazzCash"],
+          "description": "Payment tender type."
+        },
+        "itemCount": {
+          "type": "number",
+          "description": "Total quantity of line items sold."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server transaction timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "invoiceNumber",
+        "customerName",
+        "customerPhone",
+        "subtotal",
+        "discountType",
+        "discountValue",
+        "discountAmount",
+        "totalAmount",
+        "paymentMethod",
+        "itemCount",
+        "createdAt"
+      ]
+    },
+    "SaleItem": {
+      "title": "SaleItem",
+      "description": "Individual medicine line item inside a POS sale invoice.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "saleId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "medicineId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "medicineName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "genericName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "sku": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "unitPrice": {
+          "type": "number"
+        },
+        "lineTotal": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "ownerId",
+        "saleId",
+        "medicineId",
+        "medicineName",
+        "genericName",
+        "sku",
+        "quantity",
+        "unitPrice",
+        "lineTotal"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Pharmacy configuration and receipt branding per tenant.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pharmacyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "licenseNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "receiptFooter": {
+          "type": "string",
+          "maxLength": 280
+        },
+        "receiptWidth": {
+          "type": "string",
+          "enum": ["80mm", "58mm"]
+        },
+        "defaultLowStockThreshold": {
+          "type": "number"
+        },
+        "blockExpiredSales": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "pharmacyName",
+        "tagline",
+        "licenseNumber",
+        "phone",
+        "address",
+        "receiptFooter",
+        "receiptWidth",
+        "defaultLowStockThreshold",
+        "blockExpiredSales",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/medicines/{medicineId}": {
+      "schema": { "$ref": "#/entities/Medicine" },
+      "description": "Tenant-isolated pharmacy medicine inventory."
+    },
+    "/sales/{saleId}": {
+      "schema": { "$ref": "#/entities/Sale" },
+      "description": "Tenant-isolated sales invoices."
+    },
+    "/sales/{saleId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/SaleItem" },
+      "description": "Line items subcollection for a sale invoice."
+    },
+    "/storeSettings/{ownerId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Store profile and thermal receipt settings keyed by owner UID."
+    }
+  }
+}

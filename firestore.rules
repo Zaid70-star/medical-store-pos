@@ -1,0 +1,258 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Global Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwnerResource() {
+      return isSignedIn() && existing().ownerId == request.auth.uid;
+    }
+
+    function isOwnerOrMissing() {
+      return isSignedIn() && (resource == null || existing().ownerId == request.auth.uid);
+    }
+
+    // --- Validation Blueprints ---
+    function isValidCategory(cat) {
+      return cat is string && cat in [
+        'Tablets', 'Syrups', 'Injections', 'Drops', 'Inhalers', 'Surgical', 'Capsules', 'Creams', 'Other'
+      ];
+    }
+
+    function isValidMedicine(data) {
+      return data.keys().hasAll([
+        'ownerId', 'name', 'genericName', 'category', 'sku',
+        'batchNumber', 'expiryDate', 'price', 'stock',
+        'lowStockThreshold', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'name', 'genericName', 'category', 'sku',
+        'batchNumber', 'expiryDate', 'price', 'stock',
+        'lowStockThreshold', 'createdAt', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.name is string && data.name.size() >= 1 && data.name.size() <= 150
+      && data.genericName is string && data.genericName.size() >= 1 && data.genericName.size() <= 150
+      && isValidCategory(data.category)
+      && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64
+      && data.batchNumber is string && data.batchNumber.size() <= 64
+      && data.expiryDate is string && data.expiryDate.size() == 10 && data.expiryDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+      && data.price is number && data.price >= 0 && data.price <= 10000000
+      && data.stock is number && data.stock >= 0 && data.stock <= 10000000
+      && data.lowStockThreshold is number && data.lowStockThreshold >= 0 && data.lowStockThreshold <= 100000
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSale(data) {
+      return data.keys().hasAll([
+        'ownerId', 'invoiceNumber', 'customerName', 'customerPhone',
+        'subtotal', 'discountType', 'discountValue', 'discountAmount',
+        'totalAmount', 'paymentMethod', 'itemCount', 'createdAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'invoiceNumber', 'customerName', 'customerPhone',
+        'subtotal', 'discountType', 'discountValue', 'discountAmount',
+        'totalAmount', 'paymentMethod', 'itemCount', 'createdAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.invoiceNumber is string && data.invoiceNumber.size() >= 1 && data.invoiceNumber.size() <= 64
+      && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
+      && data.customerPhone is string && data.customerPhone.size() <= 32
+      && data.subtotal is number && data.subtotal >= 0 && data.subtotal <= 100000000
+      && data.discountType is string && data.discountType in ['percent', 'fixed']
+      && data.discountValue is number && data.discountValue >= 0 && data.discountValue <= 100000000
+      && data.discountAmount is number && data.discountAmount >= 0 && data.discountAmount <= 100000000
+      && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 100000000
+      && data.paymentMethod is string && data.paymentMethod in ['Cash', 'Debit/Credit Card', 'EasyPaisa / JazzCash']
+      && data.itemCount is number && data.itemCount >= 1 && data.itemCount <= 100000
+      && data.createdAt is timestamp;
+    }
+
+    function isValidSaleItem(data, saleId) {
+      return data.keys().hasAll([
+        'ownerId', 'saleId', 'medicineId', 'medicineName',
+        'genericName', 'sku', 'quantity', 'unitPrice', 'lineTotal'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'saleId', 'medicineId', 'medicineName',
+        'genericName', 'sku', 'quantity', 'unitPrice', 'lineTotal'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && isValidId(data.saleId)
+      && data.saleId == saleId
+      && isValidId(data.medicineId)
+      && data.medicineName is string && data.medicineName.size() >= 1 && data.medicineName.size() <= 150
+      && data.genericName is string && data.genericName.size() >= 1 && data.genericName.size() <= 150
+      && data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 64
+      && data.quantity is number && data.quantity >= 1 && data.quantity <= 100000
+      && data.unitPrice is number && data.unitPrice >= 0 && data.unitPrice <= 10000000
+      && data.lineTotal is number && data.lineTotal >= 0 && data.lineTotal <= 100000000;
+    }
+
+    function isValidStoreSettings(data, ownerId) {
+      return data.keys().hasAll([
+        'ownerId', 'pharmacyName', 'tagline', 'licenseNumber',
+        'phone', 'address', 'receiptFooter', 'receiptWidth',
+        'defaultLowStockThreshold', 'blockExpiredSales', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'ownerId', 'pharmacyName', 'tagline', 'licenseNumber',
+        'phone', 'address', 'receiptFooter', 'receiptWidth',
+        'defaultLowStockThreshold', 'blockExpiredSales', 'updatedAt'
+      ])
+      && isValidId(data.ownerId)
+      && data.ownerId == request.auth.uid
+      && data.ownerId == ownerId
+      && data.pharmacyName is string && data.pharmacyName.size() >= 1 && data.pharmacyName.size() <= 120
+      && data.tagline is string && data.tagline.size() <= 160
+      && data.licenseNumber is string && data.licenseNumber.size() <= 80
+      && data.phone is string && data.phone.size() <= 40
+      && data.address is string && data.address.size() <= 240
+      && data.receiptFooter is string && data.receiptFooter.size() <= 280
+      && data.receiptWidth is string && data.receiptWidth in ['80mm', '58mm']
+      && data.defaultLowStockThreshold is number && data.defaultLowStockThreshold >= 1 && data.defaultLowStockThreshold <= 1000
+      && data.blockExpiredSales is bool
+      && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /medicines/{medicineId} {
+      allow get: if isValidId(medicineId) && isOwnerOrMissing();
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(medicineId)
+        && isValidMedicine(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(medicineId)
+        && isOwnerResource()
+        && isValidMedicine(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['stock', 'updatedAt'])
+            && incoming().stock <= existing().stock
+          )
+          ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'genericName', 'category', 'sku', 'batchNumber',
+              'expiryDate', 'price', 'stock', 'lowStockThreshold', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isVerifiedUser() && isValidId(medicineId) && isOwnerResource();
+    }
+
+    match /sales/{saleId} {
+      allow get: if isValidId(saleId) && isOwnerOrMissing();
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(saleId)
+        && isValidSale(incoming())
+        && incoming().createdAt == request.time;
+
+      allow update: if false;
+
+      allow delete: if isVerifiedUser() && isValidId(saleId) && isOwnerResource();
+
+      match /items/{itemId} {
+        allow get: if isValidId(saleId)
+          && isValidId(itemId)
+          && isOwnerOrMissing()
+          && get(/databases/$(database)/documents/sales/$(saleId)).data.ownerId == request.auth.uid;
+
+        allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isValidId(saleId)
+          && isValidId(itemId)
+          && isValidSaleItem(incoming(), saleId)
+          && (
+            (
+              exists(/databases/$(database)/documents/sales/$(saleId))
+              && get(/databases/$(database)/documents/sales/$(saleId)).data.ownerId == request.auth.uid
+            )
+            ||
+            (
+              existsAfter(/databases/$(database)/documents/sales/$(saleId))
+              && getAfter(/databases/$(database)/documents/sales/$(saleId)).data.ownerId == request.auth.uid
+            )
+          );
+
+        allow update: if false;
+
+        allow delete: if isVerifiedUser()
+          && isValidId(saleId)
+          && isValidId(itemId)
+          && isOwnerResource();
+      }
+    }
+
+    match /storeSettings/{ownerId} {
+      allow get: if isValidId(ownerId)
+        && isSignedIn()
+        && ownerId == request.auth.uid
+        && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(ownerId)
+        && ownerId == request.auth.uid
+        && isValidStoreSettings(incoming(), ownerId)
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(ownerId)
+        && ownerId == request.auth.uid
+        && isOwnerResource()
+        && isValidStoreSettings(incoming(), ownerId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pharmacyName', 'tagline', 'licenseNumber', 'phone', 'address',
+          'receiptFooter', 'receiptWidth', 'defaultLowStockThreshold',
+          'blockExpiredSales', 'updatedAt'
+        ]);
+
+      allow delete: if false;
+    }
+  }
+}

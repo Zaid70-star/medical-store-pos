@@ -1,0 +1,6 @@
+{
+  "name": "ShifaPOS — Pharmacy POS & Inventory",
+  "description": "Point of Sale, expiry tracking, bulk CSV import, thermal printing, and WhatsApp invoicing built for Pakistani medical stores and pharmacies.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
